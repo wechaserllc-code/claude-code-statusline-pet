@@ -10,7 +10,7 @@
   }
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
   New-Item -ItemType Directory -Force $dir | Out-Null
-  foreach ($f in 'statusline.js', 'dog.js', 'pet.ps1', 'launch.vbs', 'setup.js', 'uninstall.ps1') {
+  foreach ($f in 'statusline.js', 'lang.js', 'dog.js', 'pet.ps1', 'launch.vbs', 'setup.js', 'uninstall.ps1') {
     Invoke-WebRequest "$repo/$f" -OutFile (Join-Path $dir $f) -UseBasicParsing
   }
   # ideapet:// links (the dog in the status line) open launch.vbs
@@ -21,7 +21,4 @@
   Set-ItemProperty "$key\shell\open\command" '(default)' "wscript.exe `"$dir\launch.vbs`" `"%1`""
   # Claude Code settings, editor terminal settings
   node (Join-Path $dir 'setup.js') install
-  Write-Host ''
-  Write-Host 'Done. Restart your editor / terminal and start Claude Code again.' -ForegroundColor Green
-  Write-Host 'Hold Ctrl and click the dog to jot down an idea.'
 }

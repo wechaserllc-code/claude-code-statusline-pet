@@ -6,6 +6,18 @@ const os = require('os');
 const mode = process.argv[2] || 'install';
 const here = __dirname.replace(/\\/g, '/');
 
+// 界面语言：取系统「首选语言」列表的第一项（不是显示语言），中文用 zh，其余用 en。已有 lang.txt 就不动
+const langFile = path.join(__dirname, 'lang.txt');
+if (mode === 'install' && !fs.existsSync(langFile)) {
+  let tag = '';
+  try {
+    const out = require('child_process').execSync('reg query "HKCU\\Control Panel\\International\\User Profile" /v Languages', { encoding: 'utf8' });
+    tag = (out.match(/REG_MULTI_SZ\s+([A-Za-z0-9-]+)/) || [])[1] || '';
+  } catch {}
+  if (!tag) tag = Intl.DateTimeFormat().resolvedOptions().locale;
+  fs.writeFileSync(langFile, /^zh/i.test(tag) ? 'zh' : 'en');
+}
+
 // 读 JSON、改、写回；文件带注释等解析不了的情况就跳过并提示手动改
 function edit(file, empty, change, manual) {
   try {
@@ -56,4 +68,11 @@ if (mode === 'install' && process.env.APPDATA) {
       k.push({ key: 'shift+enter', command: 'workbench.action.terminal.sendSequence', args: { text: '\u001b\r' }, when: 'terminalFocus' });
     }, '{"key":"shift+enter","command":"workbench.action.terminal.sendSequence","args":{"text":"\\u001b\\r"},"when":"terminalFocus"}');
   }
+}
+
+if (mode === 'install') {
+  const zh = fs.readFileSync(langFile, 'utf8').trim() === 'zh';
+  console.log(zh
+    ? '\n装好了。重开编辑器或终端，再启动 Claude Code。按住 Ctrl 点小狗可以记创意。\n界面语言：中文（改 ' + langFile + ' 为 en 可切换成英文）'
+    : '\nDone. Restart your editor or terminal, then start Claude Code again. Hold Ctrl and click the dog to jot down an idea.\nLanguage: English (put zh in ' + langFile + ' for Chinese)');
 }

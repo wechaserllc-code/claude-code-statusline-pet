@@ -1,6 +1,22 @@
 // 状态栏：第一行 5 小时额度与周额度（用量、倒计时、重置时间）；第二行 内存、CPU、本会话 token、上下文；右边是像素小狗
 const fs = require('fs');
 const os = require('os');
+const { lang } = require('./lang.js');
+// 界面文字：中文 / 英文
+const T = {
+  zh: {
+    h5: '5小时', week: '本周', mem: '内存', tok: '会话token', ctx: '上下文', soon: '即将重置',
+    wait: '额度数据待首次回复后显示',
+    left: (d, h, m) => '剩 ' + (d ? `${d}天${h}小时` : h ? `${h}小时${m}分` : `${m}分`),
+    resets: when => `(${when} 重置)`, quote: s => `「${s}」`,
+  },
+  en: {
+    h5: '5h', week: 'Week', mem: 'Mem', tok: 'Tokens', ctx: 'Context', soon: 'resetting',
+    wait: 'Quota shows after the first reply',
+    left: (d, h, m) => (d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`) + ' left',
+    resets: when => `(resets ${when})`, quote: s => `"${s}"`,
+  },
+}[lang];
 const cpuSnap = () => os.cpus().reduce((a, k) => {
   const t = k.times;
   a.idle += t.idle; a.all += t.user + t.nice + t.sys + t.idle + t.irq;
@@ -20,9 +36,9 @@ function render() {
   const sep = c('90', '  |  ');
   const pad = n => String(n).padStart(2, '0');
   const countdown = sec => {
-    if (sec <= 0) return '即将重置';
+    if (sec <= 0) return T.soon;
     const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
-    return '剩 ' + (d ? `${d}天${h}小时` : h ? `${h}小时${m}分` : `${m}分`);
+    return T.left(d, h, m);
   };
   const part = (label, w, withDate) => {
     if (!w || w.used_percentage == null) return null;
@@ -32,18 +48,18 @@ function render() {
       const t = new Date(w.resets_at * 1000);
       const hm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
       const when = withDate ? `${t.getMonth() + 1}/${t.getDate()} ${hm}` : hm;
-      s += ` ${c('1;95', countdown(w.resets_at - Date.now() / 1000))} ${c('97', `(${when} 重置)`)}`;
+      s += ` ${c('1;95', countdown(w.resets_at - Date.now() / 1000))} ${c('97', T.resets(when))}`;
     }
     return s;
   };
-  const quota = [part('5小时', limits.five_hour, false), part('本周', limits.seven_day, true)].filter(Boolean);
-  const line1 = quota.length ? quota.join(sep) : c('90', '额度数据待首次回复后显示');
+  const quota = [part(T.h5, limits.five_hour, false), part(T.week, limits.seven_day, true)].filter(Boolean);
+  const line1 = quota.length ? quota.join(sep) : c('90', T.wait);
 
   // 内存
   const gb = n => (n / 2 ** 30).toFixed(1);
   const total = os.totalmem(), used = total - os.freemem();
   const memP = Math.round((used / total) * 100);
-  const sys = [`${c('1;96', '内存')} ${c(level(memP), memP + '%')} ${c('97', `(${gb(used)}/${gb(total)}G)`)}`];
+  const sys = [`${c('1;96', T.mem)} ${c(level(memP), memP + '%')} ${c('97', `(${gb(used)}/${gb(total)}G)`)}`];
 
   // CPU：两次采样之间的非空闲占比
   const cpu1 = cpuSnap(), dAll = cpu1.all - cpu0.all;
@@ -76,7 +92,7 @@ function render() {
       fs.writeFileSync(cacheFile, JSON.stringify({ path: input.transcript_path, size, sum }));
     }
     const fmt = n => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n));
-    sys.push(`${c('1;96', '会话token')} ${c('1;97', fmt(sum))}`);
+    sys.push(`${c('1;96', T.tok)} ${c('1;97', fmt(sum))}`);
   } catch {}
 
   // 上下文：已用比例和已用量 / 窗口大小
@@ -86,7 +102,7 @@ function render() {
     const usedTok = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
     const k = n => (n >= 1e6 ? n / 1e6 + 'M' : Math.round(n / 1e3) + 'k');
     const ctxP = Math.round(cw.used_percentage);
-    sys.push(`${c('1;96', '上下文')} ${c(level(ctxP), ctxP + '%')} ${c('97', `(${k(usedTok)}/${k(cw.context_window_size || 0)})`)}`);
+    sys.push(`${c('1;96', T.ctx)} ${c(level(ctxP), ctxP + '%')} ${c('97', `(${k(usedTok)}/${k(cw.context_window_size || 0)})`)}`);
   }
 
   // 像素小狗：贴在右边，占两行；它说话时显示在第二行、小狗左边，位置不够就先收起第二行靠右的参数。
@@ -100,7 +116,7 @@ function render() {
     const col = Math.max(...rows.map(width), cols - 4 - pet.width - 2) + 2; // 有终端宽度就靠右，否则紧跟在参数后面
     let say = '';
     if (pet.speech) {
-      say = c('1;93', `「${pet.speech}」`) + ' ';
+      say = c('1;93', T.quote(pet.speech)) + ' ';
       while (sys.length > 1 && width(sys.join(sep)) + 2 + width(say) > col) sys.pop();
       rows[1] = sys.join(sep);
     }

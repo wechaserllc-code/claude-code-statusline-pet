@@ -10,38 +10,77 @@ const hash = n => {
   return ((x ^ (x >>> 16)) >>> 0) / 2 ** 32;
 };
 
+const { lang } = require('./lang.js');
+// 五种性格：毛色，以及中英文两套台词（idle 是自言自语，poke 是被点时的反应）
 const KINDS = {
-  傲娇: {
+  tsundere: {
     color: [232, 170, 80],
-    idle: ['哼，才不是想你呢。', '你忙你的，我无所谓。', '……就不能看我一眼？', '我可没在等你点我。', '有点子也不告诉我？小气。'],
-    poke: ['别、别乱戳！', '哼，算你有眼光。', '就这一次哦。', '找我干嘛……说吧。'],
+    zh: {
+      idle: ['哼，才不是想你呢。', '你忙你的，我无所谓。', '……就不能看我一眼？', '我可没在等你点我。', '有点子也不告诉我？小气。'],
+      poke: ['别、别乱戳！', '哼，算你有眼光。', '就这一次哦。', '找我干嘛……说吧。'],
+    },
+    en: {
+      idle: ['Hmph. Not like I missed you.', "Do your thing. I don't care.", '...Not even one glance?', "I wasn't waiting for a click.", "Got an idea and won't share?"],
+      poke: ['H-hey, no poking!', 'Hmph. Good taste, I guess.', 'Just this once.', 'What do you want... go on.'],
+    },
   },
-  话痨: {
+  chatty: {
     color: [214, 122, 52],
-    idle: ['你知道吗，我能闻出点子的味道！', '我刚追了一圈自己的尾巴。', '在想啥？说出来我帮你记。', '好安静啊，聊两句呗？', '我梦见自己变成了一行代码。'],
-    poke: ['来啦来啦！要记什么？', '我就知道你有新点子！', '快说快说，我听着！', '哎呀终于理我了！'],
+    zh: {
+      idle: ['你知道吗，我能闻出点子的味道！', '我刚追了一圈自己的尾巴。', '在想啥？说出来我帮你记。', '好安静啊，聊两句呗？', '我梦见自己变成了一行代码。'],
+      poke: ['来啦来啦！要记什么？', '我就知道你有新点子！', '快说快说，我听着！', '哎呀终于理我了！'],
+    },
+    en: {
+      idle: ['Did you know I can smell ideas?', 'Just chased my tail. Again.', "Thinking? Say it, I'll note it.", 'So quiet. Wanna chat?', 'I dreamed I was a line of code.'],
+      poke: ["Here, here! What's the idea?", 'Knew you had a new one!', "Go go go, I'm listening!", 'Finally, some attention!'],
+    },
   },
-  佛系: {
+  zen: {
     color: [156, 158, 170],
-    idle: ['不急，慢慢来。', '趴着也挺好。', '点子来了自然会来。', '喝口水吧。', '今天也是平静的一天。'],
-    poke: ['嗯，在呢。', '随缘记一条？', '好，慢慢说。', '来了就好。'],
+    zh: {
+      idle: ['不急，慢慢来。', '趴着也挺好。', '点子来了自然会来。', '喝口水吧。', '今天也是平静的一天。'],
+      poke: ['嗯，在呢。', '随缘记一条？', '好，慢慢说。', '来了就好。'],
+    },
+    en: {
+      idle: ['No rush. Take your time.', 'Lying here is nice.', 'Ideas come when they come.', 'Drink some water.', 'Another calm day.'],
+      poke: ["Mm. I'm here.", 'Jot one down, maybe?', 'Okay. Take it slow.', 'Glad you came.'],
+    },
   },
-  毒舌: {
+  snarky: {
     color: [140, 92, 58],
-    idle: ['又在发呆？', '点子不记，等着忘是吧。', '你的灵感比我的骨头还少。', '需求改第几版了？', '盯着屏幕不会自己写完的。'],
-    poke: ['哟，舍得理我了？', '戳我干嘛，有事说事。', '行吧，这次点子靠谱吗？', '轻点，我的鼻子很金贵。'],
+    zh: {
+      idle: ['又在发呆？', '点子不记，等着忘是吧。', '你的灵感比我的骨头还少。', '需求改第几版了？', '盯着屏幕不会自己写完的。'],
+      poke: ['哟，舍得理我了？', '戳我干嘛，有事说事。', '行吧，这次点子靠谱吗？', '轻点，我的鼻子很金贵。'],
+    },
+    en: {
+      idle: ['Zoning out again?', 'Not writing it down? Enjoy forgetting.', 'You have fewer ideas than I have bones.', 'Which revision is this now?', "Staring won't finish it."],
+      poke: ['Oh, now you notice me?', 'Why the poke? Spit it out.', 'Fine. Is this idea any good?', 'Easy. This nose is precious.'],
+    },
   },
-  粘人: {
+  clingy: {
     color: [242, 204, 146],
-    idle: ['你还在吗？', '好久没理我了……', '陪我玩一会儿嘛。', '我一直在这儿等你哦。', '摸摸我好不好？'],
-    poke: ['嘿嘿，你来啦！', '最喜欢被你戳了！', '再戳一下嘛！', '我就知道你没忘了我！'],
+    zh: {
+      idle: ['你还在吗？', '好久没理我了……', '陪我玩一会儿嘛。', '我一直在这儿等你哦。', '摸摸我好不好？'],
+      poke: ['嘿嘿，你来啦！', '最喜欢被你戳了！', '再戳一下嘛！', '我就知道你没忘了我！'],
+    },
+    en: {
+      idle: ['Are you still there?', "It's been so long...", 'Play with me a bit?', "I've been waiting right here.", 'Pet me, please?'],
+      poke: ['Hehe, you came!', 'I love your pokes!', 'One more poke?', "Knew you didn't forget me!"],
+    },
   },
 };
+// 看情况说的话
+const FACTS = {
+  zh: { five: '五小时额度快见底了，省着点。', context: '上下文快满了，该压缩了。', late: '都几点了，还不睡？', lonely: '你是不是把我忘了？' },
+  en: { five: '5-hour quota is almost gone. Go easy.', context: 'Context is nearly full. Time to compact.', late: 'Look at the time. Go to bed.', lonely: 'Did you forget about me?' },
+}[lang];
+const OLD_NAMES = { 傲娇: 'tsundere', 话痨: 'chatty', 佛系: 'zen', 毒舌: 'snarky', 粘人: 'clingy' }; // 早期版本存的是中文名
 const names = Object.keys(KINDS);
 
 module.exports = (now, ctx = {}) => {
   let me;
   try { me = JSON.parse(fs.readFileSync(file('pet.json'), 'utf8')); } catch {}
+  if (me && OLD_NAMES[me.kind]) me.kind = OLD_NAMES[me.kind];
   if (!me || !KINDS[me.kind]) {
     me = { kind: names[Math.floor(Math.random() * names.length)], born: now };
     fs.writeFileSync(file('pet.json'), JSON.stringify(me));
@@ -53,7 +92,7 @@ module.exports = (now, ctx = {}) => {
   // 说话：刚被点 8 秒内给反应；超过 15 分钟没人理，每 4 分钟有 45% 的可能自言自语 20 秒
   const pick = (list, r) => list[Math.floor(r * list.length)];
   // 四分之一的时候"串性格"，说出别的性格的话
-  const pool = (key, r) => (r < 0.25 ? KINDS[pick(names, r * 4)][key] : kind[key]);
+  const pool = (key, r) => (r < 0.25 ? KINDS[pick(names, r * 4)][lang][key] : kind[lang][key]);
   const poked = now - lastPoke < 8000;
   const idleMin = (now - lastPoke) / 60000;
   let speech = '';
@@ -64,10 +103,10 @@ module.exports = (now, ctx = {}) => {
     const slot = Math.floor(now / 240000);
     if (hash(slot) < 0.45 && now % 240000 < 20000) {
       const facts = [];
-      if (ctx.five > 80) facts.push('五小时额度快见底了，省着点。');
-      if (ctx.context > 80) facts.push('上下文快满了，该压缩了。');
-      if (ctx.hour < 5) facts.push('都几点了，还不睡？');
-      if (idleMin > 120) facts.push('你是不是把我忘了？');
+      if (ctx.five > 80) facts.push(FACTS.five);
+      if (ctx.context > 80) facts.push(FACTS.context);
+      if (ctx.hour < 5) facts.push(FACTS.late);
+      if (idleMin > 120) facts.push(FACTS.lonely);
       const r = hash(slot + 7);
       speech = facts.length && r < 0.4 ? pick(facts, r / 0.4) : pick(pool('idle', hash(slot + 3)), hash(slot + 5));
     }
