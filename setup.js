@@ -1,0 +1,59 @@
+// 安装 / 卸载时改配置文件：node setup.js install | uninstall
+// 改之前会把原文件另存一份 .bak-statusline-pet（只存第一次）。
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const mode = process.argv[2] || 'install';
+const here = __dirname.replace(/\\/g, '/');
+
+// 读 JSON、改、写回；文件带注释等解析不了的情况就跳过并提示手动改
+function edit(file, empty, change, manual) {
+  try {
+    let data = empty;
+    if (fs.existsSync(file)) {
+      const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+      if (text.trim()) data = JSON.parse(text);
+      if (!fs.existsSync(file + '.bak-statusline-pet')) fs.copyFileSync(file, file + '.bak-statusline-pet');
+    }
+    if (change(data) === false) return;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+    console.log('updated  ' + file);
+  } catch (e) {
+    console.log('SKIPPED  ' + file + '  (' + e.message + ')');
+    if (manual) console.log('         add this by hand: ' + manual);
+  }
+}
+
+// 1. Claude Code 设置：状态栏命令、每 3 秒刷新、强制输出可点击链接
+const claude = path.join(os.homedir(), '.claude', 'settings.json');
+if (mode === 'install') {
+  edit(claude, {}, s => {
+    s.statusLine = { type: 'command', command: `node "${here}/statusline.js"`, refreshInterval: 3 };
+    s.env = Object.assign({}, s.env, { FORCE_HYPERLINK: '1' });
+  }, '"statusLine": {"type":"command","command":"node \\"' + here + '/statusline.js\\"","refreshInterval":3}, "env": {"FORCE_HYPERLINK":"1"}');
+} else {
+  edit(claude, {}, s => {
+    if (!s.statusLine || !String(s.statusLine.command).includes('statusline-pet')) return false;
+    delete s.statusLine;
+    if (s.env) { delete s.env.FORCE_HYPERLINK; if (!Object.keys(s.env).length) delete s.env; }
+  });
+}
+
+// 2. VS Code 系编辑器的内置终端：允许点 ideapet:// 链接；Shift+Enter 换行
+if (mode === 'install' && process.env.APPDATA) {
+  for (const name of ['Code', 'Code - Insiders', 'VSCodium', 'Cursor', 'Windsurf', 'Antigravity IDE']) {
+    const user = path.join(process.env.APPDATA, name, 'User');
+    if (!fs.existsSync(user)) continue;
+    edit(path.join(user, 'settings.json'), {}, s => {
+      const key = 'terminal.integrated.allowedLinkSchemes';
+      const list = s[key] || ['file', 'http', 'https', 'mailto', 'vscode', 'vscode-insiders'];
+      if (list.includes('ideapet')) return false;
+      s[key] = [...list, 'ideapet'];
+    }, '"terminal.integrated.allowedLinkSchemes": ["file","http","https","mailto","vscode","vscode-insiders","ideapet"]');
+    edit(path.join(user, 'keybindings.json'), [], k => {
+      if (k.some(b => b.key === 'shift+enter' && /terminal/i.test(b.when || ''))) return false;
+      k.push({ key: 'shift+enter', command: 'workbench.action.terminal.sendSequence', args: { text: '\u001b\r' }, when: 'terminalFocus' });
+    }, '{"key":"shift+enter","command":"workbench.action.terminal.sendSequence","args":{"text":"\\u001b\\r"},"when":"terminalFocus"}');
+  }
+}
