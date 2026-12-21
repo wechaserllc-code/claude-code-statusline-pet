@@ -1,5 +1,5 @@
 // 像素小狗：状态栏里的电子宠物，两行高、7 格宽。
-// 性格和毛色出生时随机定下，存在 pet.json；被点时间取自 poke 文件的修改时间（pet.ps1 负责更新）。
+// 性格和毛色出生时随机定下，存在 pet.json；被点时间取自 poke 文件的修改时间（pet.ps1 负责更新，macOS 上是 IdeaPet.app）。
 const fs = require('fs');
 const path = require('path');
 const file = n => path.join(__dirname, n);
@@ -142,7 +142,7 @@ module.exports = (now, ctx = {}) => {
       if (back && back !== '.') codes.push('48;2;' + pal[back].join(';'));
       out += codes.length ? `\x1b[${codes.join(';')}m${QUAD[bits]}\x1b[0m` : ' ';
     }
-    return `\x1b]8;;ideapet://poke\x07${out}\x1b]8;;\x07`; // 整只小狗可点（按住 Ctrl 点）
+    return `\x1b]8;;ideapet://poke\x07${out}\x1b]8;;\x07`; // 整只小狗可点（按住 Ctrl 点，macOS 是 Cmd）
   });
   return { rows, width: 7, speech };
 };

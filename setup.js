@@ -5,14 +5,15 @@ const path = require('path');
 const os = require('os');
 const mode = process.argv[2] || 'install';
 const here = __dirname.replace(/\\/g, '/');
+const mac = process.platform === 'darwin';
 
 // 界面语言：取系统「首选语言」列表的第一项（不是显示语言），中文用 zh，其余用 en。已有 lang.txt 就不动
 const langFile = path.join(__dirname, 'lang.txt');
 if (mode === 'install' && !fs.existsSync(langFile)) {
   let tag = '';
   try {
-    const out = require('child_process').execSync('reg query "HKCU\\Control Panel\\International\\User Profile" /v Languages', { encoding: 'utf8' });
-    tag = (out.match(/REG_MULTI_SZ\s+([A-Za-z0-9-]+)/) || [])[1] || '';
+    const out = require('child_process').execSync(mac ? 'defaults read -g AppleLanguages' : 'reg query "HKCU\\Control Panel\\International\\User Profile" /v Languages', { encoding: 'utf8' });
+    tag = (out.match(mac ? /([A-Za-z][A-Za-z0-9-]*)/ : /REG_MULTI_SZ\s+([A-Za-z0-9-]+)/) || [])[1] || '';
   } catch {}
   if (!tag) tag = Intl.DateTimeFormat().resolvedOptions().locale;
   fs.writeFileSync(langFile, /^zh/i.test(tag) ? 'zh' : 'en');
@@ -37,25 +38,26 @@ function edit(file, empty, change, manual) {
   }
 }
 
-// 1. Claude Code 设置：状态栏命令、每 3 秒刷新、强制输出可点击链接
+// 1. Claude Code 设置：状态栏命令、每 3 秒刷新；Windows 上还要强制输出可点击链接（macOS 的终端默认就输出，不用加）
 const claude = path.join(os.homedir(), '.claude', 'settings.json');
 if (mode === 'install') {
   edit(claude, {}, s => {
     s.statusLine = { type: 'command', command: `node "${here}/statusline.js"`, refreshInterval: 3 };
-    s.env = Object.assign({}, s.env, { FORCE_HYPERLINK: '1' });
-  }, '"statusLine": {"type":"command","command":"node \\"' + here + '/statusline.js\\"","refreshInterval":3}, "env": {"FORCE_HYPERLINK":"1"}');
+    if (!mac) s.env = Object.assign({}, s.env, { FORCE_HYPERLINK: '1' });
+  }, '"statusLine": {"type":"command","command":"node \\"' + here + '/statusline.js\\"","refreshInterval":3}' + (mac ? '' : ', "env": {"FORCE_HYPERLINK":"1"}'));
 } else {
   edit(claude, {}, s => {
     if (!s.statusLine || !String(s.statusLine.command).includes('statusline-pet')) return false;
     delete s.statusLine;
-    if (s.env) { delete s.env.FORCE_HYPERLINK; if (!Object.keys(s.env).length) delete s.env; }
+    if (!mac && s.env) { delete s.env.FORCE_HYPERLINK; if (!Object.keys(s.env).length) delete s.env; }
   });
 }
 
 // 2. VS Code 系编辑器的内置终端：允许点 ideapet:// 链接；Shift+Enter 换行
-if (mode === 'install' && process.env.APPDATA) {
+const appData = mac ? path.join(os.homedir(), 'Library', 'Application Support') : process.env.APPDATA;
+if (mode === 'install' && appData) {
   for (const name of ['Code', 'Code - Insiders', 'VSCodium', 'Cursor', 'Windsurf', 'Antigravity IDE']) {
-    const user = path.join(process.env.APPDATA, name, 'User');
+    const user = path.join(appData, name, 'User');
     if (!fs.existsSync(user)) continue;
     edit(path.join(user, 'settings.json'), {}, s => {
       const key = 'terminal.integrated.allowedLinkSchemes';
@@ -72,7 +74,8 @@ if (mode === 'install' && process.env.APPDATA) {
 
 if (mode === 'install') {
   const zh = fs.readFileSync(langFile, 'utf8').trim() === 'zh';
+  const key = mac ? 'Cmd' : 'Ctrl';
   console.log(zh
-    ? '\n装好了。重开编辑器或终端，再启动 Claude Code。按住 Ctrl 点小狗可以记创意。\n界面语言：中文（改 ' + langFile + ' 为 en 可切换成英文）'
-    : '\nDone. Restart your editor or terminal, then start Claude Code again. Hold Ctrl and click the dog to jot down an idea.\nLanguage: English (put zh in ' + langFile + ' for Chinese)');
+    ? '\n装好了。重开编辑器或终端，再启动 Claude Code。按住 ' + key + ' 点小狗可以记创意。\n界面语言：中文（改 ' + langFile + ' 为 en 可切换成英文）'
+    : '\nDone. Restart your editor or terminal, then start Claude Code again. Hold ' + key + ' and click the dog to jot down an idea.\nLanguage: English (put zh in ' + langFile + ' for Chinese)');
 }

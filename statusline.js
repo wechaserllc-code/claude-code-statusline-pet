@@ -57,7 +57,17 @@ function render() {
 
   // 内存
   const gb = n => (n / 2 ** 30).toFixed(1);
-  const total = os.totalmem(), used = total - os.freemem();
+  const total = os.totalmem();
+  let used = total - os.freemem();
+  // macOS：os.freemem() 只算完全空闲的页，占用会一直接近 100%。改读 vm_stat，口径同「活动监视器」的已使用内存（App 内存 + 联动内存 + 被压缩）
+  if (process.platform === 'darwin') {
+    try {
+      const vm = require('child_process').execSync('/usr/bin/vm_stat', { encoding: 'utf8' });
+      const pages = name => +(vm.match(new RegExp(name + ':\\s+(\\d+)')) || [])[1] || 0;
+      const macUsed = (pages('Anonymous pages') - pages('Pages purgeable') + pages('Pages wired down') + pages('Pages occupied by compressor')) * vm.match(/page size of (\d+)/)[1];
+      if (macUsed > 0) used = macUsed;
+    } catch {}
+  }
   const memP = Math.round((used / total) * 100);
   const sys = [`${c('1;96', T.mem)} ${c(level(memP), memP + '%')} ${c('97', `(${gb(used)}/${gb(total)}G)`)}`];
 
@@ -106,7 +116,7 @@ function render() {
   }
 
   // 像素小狗：贴在右边，占两行；它说话时显示在第二行、小狗左边，位置不够就先收起第二行靠右的参数。
-  // 按住 Ctrl 点它，由同目录的 pet.ps1 处理
+  // 按住 Ctrl（macOS 是 Cmd）点它，由同目录的 pet.ps1（macOS 是 IdeaPet.app）处理
   let rows = [line1, sys.join(sep)];
   try {
     const five = limits.five_hour && limits.five_hour.used_percentage;
