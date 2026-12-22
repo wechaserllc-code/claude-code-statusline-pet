@@ -45,10 +45,19 @@ Requirements: Claude Code and [Node.js](https://nodejs.org) (`winget install Ope
   - Jot an idea: an input box opens. Enter saves, Shift+Enter adds a line, Esc cancels.
   - Record: a small recorder opens. Click "Stop and save" to finish.
   - Everything is kept in `Documents\Ideas`: text is appended to `ideas.md`, recordings are `.wav` files in the same folder. (With the Chinese interface the folder is `文档\创意本` and the file is `创意.md`.)
-- **Reactions**: when clicked, it perks its ears, squints, sticks out its tongue and says a line.
-- **Talking to itself**: if you haven't clicked it for 15 minutes, it sometimes says a line by itself. It comments when your quota or context is nearly used up, or when it's past midnight.
-- **Personality**: on first run it draws one of five at random (tsundere, chatty, zen, snarky, clingy), and its fur color goes with the personality. To draw again, delete `%USERPROFILE%\.claude\statusline-pet\pet.json`.
-- **Not distracting**: it mostly sits still and blinks about once a minute.
+- **Reactions**: when clicked, it says a line and reacts the way its personality would (see the table below).
+- **Talking to itself**: after a while without a click (from 5 minutes for the chatty one to 30 for the zen one), it sometimes says a line by itself. It comments when your quota or context is nearly used up, or when it's past midnight.
+- **Personality**: every time you start Claude Code it draws one of five at random and keeps it for that session. Fur color, lines, how much it talks, its habits and its reaction to a click all go with the personality:
+
+  | Personality | Fur | Habits | When clicked |
+  | --- | --- | --- | --- |
+  | Tsundere | golden | looks away, sneaks a glance at you now and then | blushes and shuts its eyes tight |
+  | Chatty | orange | mouth keeps moving, tongue often out, ears perk up now and then; talks the most | perks its ears, opens its eyes wide, sticks out its tongue |
+  | Zen | gray | ears down, eyes closed, opens them once in a while; talks the least | opens one eye |
+  | Snarky | brown | one ear cocked, sticks its tongue out at you now and then | winks with its tongue out |
+  | Clingy | cream | big eyes on you; left alone for half an hour, its ears droop and a tear shows | perks its ears, beams, blushes, sticks out its tongue |
+
+- **Not distracting**: it mostly sits still and blinks about once a minute. The chatty one moves its mouth more, but never faster than once every 3 seconds.
 
 ## Language
 
@@ -143,10 +152,19 @@ irm https://raw.githubusercontent.com/wechaserllc-code/claude-code-statusline-pe
   - 记创意：弹出输入框，Enter 保存，Shift+Enter 换行，Esc 取消。
   - 录音：弹出录音小窗，点「停止并保存」结束。
   - 内容都存在「文档\创意本」：文字追加到 `创意.md`，录音是同一文件夹里的 `.wav`。（英文界面下是 `Documents\Ideas` 和 `ideas.md`。）
-- **反应**：被点后会竖耳朵、眯眼、吐舌头，并说一句话。
-- **自言自语**：超过 15 分钟没点它，它偶尔会自己说一句；额度或上下文快用完、凌晨还没睡时，会说对应的话。
-- **性格**：第一次运行时从傲娇、话痨、佛系、毒舌、粘人里随机抽一个，毛色跟着性格走。想重新抽，删掉 `%USERPROFILE%\.claude\statusline-pet\pet.json`。
-- **不打扰**：平时基本不动，大约一分钟眨一次眼。
+- **反应**：被点后会说一句话，并按自己的性格做出反应（见下面的表）。
+- **自言自语**：一段时间没点它（话痨 5 分钟，佛系要 30 分钟），它偶尔会自己说一句；额度或上下文快用完、凌晨还没睡时，会说对应的话。
+- **性格**：每次启动 Claude Code 随机抽一个，这次会话里不变。毛色、台词、话多话少、平时的小动作、被点时的反应都跟着性格走：
+
+  | 性格 | 毛色 | 平时 | 被点时 |
+  | --- | --- | --- | --- |
+  | 傲娇 | 金黄 | 扭头不看你，偶尔偷瞄一眼 | 脸红，紧闭双眼 |
+  | 话痨 | 橘色 | 嘴闲不住，常吐舌头，耳朵时不时竖一下；话最多 | 竖耳朵、瞪大眼、吐舌头 |
+  | 佛系 | 灰色 | 耷拉着耳朵闭目养神，偶尔睁眼看看；话最少 | 只睁开一只眼 |
+  | 毒舌 | 棕色 | 歪着一只耳朵，时不时冲你吐舌头 | 挤一只眼、吐舌头 |
+  | 粘人 | 奶油色 | 睁着大眼睛望着你；半小时没人理会耷拉耳朵掉眼泪 | 竖耳朵、眯眼笑、脸红、吐舌头 |
+
+- **不打扰**：平时基本不动，大约一分钟眨一次眼。话痨的嘴动得多一些，但最快也是 3 秒动一下。
 
 ## 语言
 

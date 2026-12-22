@@ -120,7 +120,7 @@ function render() {
   let rows = [line1, sys.join(sep)];
   try {
     const five = limits.five_hour && limits.five_hour.used_percentage;
-    const pet = require('./dog.js')(Date.now(), { five, context: cw.used_percentage, hour: new Date().getHours() });
+    const pet = require('./dog.js')(Date.now(), { session: input.session_id, five, context: cw.used_percentage, hour: new Date().getHours() });
     const width = s => [...s.replace(/\x1b\][^\x07]*\x07|\x1b\[[0-9;]*m/g, '')].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
     const cols = +process.env.COLUMNS || 0;
     const col = Math.max(...rows.map(width), cols - 4 - pet.width - 2) + 2; // 有终端宽度就靠右，否则紧跟在参数后面
